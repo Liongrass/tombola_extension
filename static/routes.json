@@ -1,0 +1,8 @@
+[
+  {
+    "path": "/tombola/",
+    "name": "PageTombola",
+    "template": "/tombola/static/index.vue",
+    "component": "/tombola/static/index.js"
+  }
+]

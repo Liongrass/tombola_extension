@@ -1,0 +1,14 @@
+{
+  "name": "Tombola",
+  "short_description": "50/50 raffle: sell tickets with Lightning or card, then draw a winner",
+  "tile": "/tombola/static/tombola.svg",
+  "min_lnbits_version": "1.7.0",
+  "contributors": [
+    {
+      "name": "Leo",
+      "uri": "mailto:leo@lightning.engineering",
+      "role": "Developer"
+    }
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,318 @@
+{% extends "public.html" %} {% block title %}{{ tombola_name }}{% endblock %}
+{% block page_container %}
+<q-page-container>
+  <q-page class="q-pa-md tombola-screen">
+    <div class="row justify-center">
+      <div class="col-12 col-sm-10 col-md-7 col-lg-5 text-center">
+        <div class="text-h4 text-weight-bold q-mt-md" v-text="tombola.name"></div>
+        <div
+          v-if="tombola.description"
+          class="text-body1 text-grey q-mt-sm"
+          style="white-space: pre-line"
+          v-text="tombola.description"
+        ></div>
+
+        <q-card flat bordered class="q-mt-lg q-pa-md">
+          <div class="text-overline">Current pot</div>
+          <div
+            class="text-h3 text-weight-bold text-primary"
+            v-text="formatAmount(tombola.pot_amount)"
+          ></div>
+          <div class="text-caption">
+            <span v-text="soldLine"></span>
+          </div>
+        </q-card>
+
+        <!-- selling -->
+        <template v-if="tombola.status === 'open'">
+          <div class="text-subtitle1 q-mt-xl q-mb-sm">
+            <span v-text="formatAmount(tombola.ticket_price)"></span> per
+            ticket. How many?
+          </div>
+
+          <div
+            v-if="tombola.quantity_mode === 'list'"
+            class="row q-col-gutter-md justify-center"
+          >
+            <div
+              v-for="option in tombola.quantity_options"
+              :key="option"
+              class="col-6 col-sm-4"
+            >
+              <q-btn
+                class="full-width q-py-md"
+                size="lg"
+                :unelevated="quantity === option"
+                :outline="quantity !== option"
+                color="primary"
+                @click="quantity = option"
+              >
+                <div>
+                  <div class="text-h4 text-weight-bold" v-text="option"></div>
+                  <div
+                    class="text-caption"
+                    v-text="formatAmount(lineTotal(option))"
+                  ></div>
+                </div>
+              </q-btn>
+            </div>
+          </div>
+
+          <div v-else class="row items-center justify-center q-gutter-md">
+            <q-btn
+              round
+              size="xl"
+              color="primary"
+              icon="remove"
+              :disable="quantity <= tombola.min_tickets"
+              @click="step(-1)"
+            ></q-btn>
+            <div
+              class="text-h2 text-weight-bold"
+              style="min-width: 3ch"
+              v-text="quantity"
+            ></div>
+            <q-btn
+              round
+              size="xl"
+              color="primary"
+              icon="add"
+              :disable="quantity >= tombola.max_tickets"
+              @click="step(1)"
+            ></q-btn>
+          </div>
+
+          <q-btn
+            class="full-width q-mt-xl q-py-md"
+            size="xl"
+            no-caps
+            unelevated
+            rounded
+            color="primary"
+            :loading="creating"
+            :disable="!quantity"
+            @click="startSale"
+          >
+            <span v-text="sellLabel"></span>
+          </q-btn>
+        </template>
+
+        <q-card v-else-if="tombola.status === 'closed'" flat class="q-mt-xl">
+          <q-icon name="lock" size="64px" color="grey"></q-icon>
+          <div class="text-h5 q-mt-md">Ticket sales have closed</div>
+          <div class="text-body1 text-grey">The winner will be drawn soon.</div>
+        </q-card>
+
+        <q-card v-else flat class="q-mt-xl">
+          <q-icon name="emoji_events" size="64px" color="primary"></q-icon>
+          <div class="text-h5 q-mt-md">Winning ticket</div>
+          <div
+            class="text-h2 text-weight-bold text-primary ticket-code"
+            v-text="tombola.winner_code"
+          ></div>
+        </q-card>
+      </div>
+    </div>
+
+    <!-- payment method -->
+    <q-dialog v-model="methodDialog" position="bottom">
+      <q-card class="q-pa-lg" style="width: 520px; max-width: 100vw">
+        <div class="text-h6 text-center q-mb-md">How will they pay?</div>
+        <div class="row q-col-gutter-md">
+          <div class="col-12 col-sm-6">
+            <q-btn
+              class="full-width q-py-md"
+              size="lg"
+              rounded
+              color="primary"
+              icon="bolt"
+              label="Lightning"
+              @click="chooseMethod('lightning')"
+            ></q-btn>
+          </div>
+          <div class="col-12 col-sm-6" v-if="tapToPayEnabled">
+            <q-btn
+              class="full-width q-py-md"
+              size="lg"
+              rounded
+              color="secondary"
+              icon="contactless"
+              label="Tap card"
+              @click="chooseMethod('fiat_tap')"
+            ></q-btn>
+          </div>
+          <div class="col-12 col-sm-6" v-if="tombola.fiat_enabled">
+            <q-btn
+              class="full-width q-py-md"
+              size="lg"
+              rounded
+              color="secondary"
+              icon="qr_code"
+              label="Card (QR)"
+              @click="chooseMethod('fiat')"
+            ></q-btn>
+          </div>
+        </div>
+      </q-card>
+    </q-dialog>
+
+    <!-- waiting for payment -->
+    <q-dialog v-model="payment.show" persistent>
+      <q-card class="q-pa-lg text-center" style="width: 420px; max-width: 95vw">
+        <template v-if="payment.data">
+          <div class="text-h6" v-text="paymentTitle"></div>
+          <div
+            class="text-h5 text-weight-bold q-my-sm"
+            v-text="formatAmount(payment.data.amount)"
+          ></div>
+          <div
+            v-if="tombola.currency !== 'sats' && payment.data.method === 'lightning'"
+            class="text-caption"
+            v-text="formatSats(payment.data.amount_sat)"
+          ></div>
+
+          <div v-if="payment.data.fiat_method === 'terminal'" class="q-my-xl">
+            <q-icon name="contactless" size="96px" color="secondary"></q-icon>
+            <div class="text-subtitle1 q-mt-md">
+              Tap the card on the back of this device
+            </div>
+            <q-spinner-dots size="40px" color="secondary"></q-spinner-dots>
+          </div>
+          <div v-else class="q-mt-md">
+            <lnbits-qrcode
+              :value="paymentQr"
+              :href="paymentQr"
+              :show-buttons="false"
+            ></lnbits-qrcode>
+            <div class="text-caption q-mt-sm">
+              <span v-if="payment.data.method === 'lightning'"
+                >Scan with a Lightning wallet</span
+              >
+              <span v-else>Scan to pay by card</span>
+            </div>
+          </div>
+
+          <div class="row q-mt-lg">
+            <q-btn
+              v-if="payment.data.method === 'lightning'"
+              outline
+              color="grey"
+              label="Copy invoice"
+              @click="copyText(payment.data.payment_request)"
+            ></q-btn>
+            <q-btn
+              flat
+              color="grey"
+              class="q-ml-auto"
+              label="Cancel"
+              @click="cancelPayment"
+            ></q-btn>
+          </div>
+        </template>
+      </q-card>
+    </q-dialog>
+
+    <!-- tickets -->
+    <q-dialog v-model="tickets.show" maximized persistent>
+      <q-card class="column items-center justify-center q-pa-lg">
+        <q-icon name="check_circle" color="positive" size="72px"></q-icon>
+        <div class="text-h5 q-mt-sm" v-text="ticketsHeadline"></div>
+        <div
+          class="row q-col-gutter-md justify-center q-mt-lg"
+          style="max-width: 900px; max-height: 60vh; overflow-y: auto"
+        >
+          <div
+            v-for="(code, index) in tickets.codes"
+            :key="code"
+            class="col-auto"
+          >
+            <q-card bordered flat class="q-px-lg q-py-md text-center">
+              <div
+                class="text-caption"
+                v-text="'Ticket ' + (index + 1) + '/' + tickets.codes.length"
+              ></div>
+              <div
+                class="text-h3 text-weight-bold ticket-code"
+                v-text="code"
+              ></div>
+            </q-card>
+          </div>
+        </div>
+        <div class="row q-gutter-md q-mt-xl">
+          <q-btn
+            outline
+            size="lg"
+            color="primary"
+            icon="print"
+            :label="wrapperMode ? 'Print again' : 'Print'"
+            :loading="tickets.printing"
+            @click="printTickets"
+          ></q-btn>
+          <q-btn
+            unelevated
+            size="lg"
+            color="primary"
+            label="Done"
+            @click="closeTickets"
+          ></q-btn>
+        </div>
+      </q-card>
+    </q-dialog>
+
+    <!-- browser print layout (outside the wrapper) -->
+    <div id="tombola-print">
+      <div v-for="(code, index) in tickets.codes" :key="code" class="print-ticket">
+        <div class="print-name" v-text="tombola.name"></div>
+        <div v-text="'Ticket ' + (index + 1) + '/' + tickets.codes.length"></div>
+        <div class="print-code" v-text="code"></div>
+      </div>
+    </div>
+  </q-page>
+</q-page-container>
+{% endblock %} {% block footer %}{% endblock %} {% block scripts %}
+<script>
+  const TOMBOLA = {{ tombola | tojson }}
+</script>
+<script src="{{ static_url_for('tombola/static', path='device.js') }}"></script>
+<style>
+  .ticket-code {
+    font-family: monospace;
+    letter-spacing: 0.12em;
+  }
+  #tombola-print {
+    display: none;
+  }
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    #tombola-print,
+    #tombola-print * {
+      visibility: visible;
+    }
+    #tombola-print {
+      display: block;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      color: #000;
+      font-family: monospace;
+    }
+    .print-ticket {
+      text-align: center;
+      padding: 12px 0;
+      border-bottom: 1px dashed #000;
+      page-break-inside: avoid;
+    }
+    .print-name {
+      font-weight: bold;
+    }
+    .print-code {
+      font-size: 28px;
+      font-weight: bold;
+      letter-spacing: 0.12em;
+    }
+  }
+</style>
+{% endblock %}

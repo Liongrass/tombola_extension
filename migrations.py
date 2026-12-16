@@ -1,0 +1,61 @@
+from lnbits.db import Connection
+
+
+async def m001_initial(db: Connection):
+    """Tombolas, their sales (one per payment) and the tickets each sale issued."""
+    await db.execute(f"""
+        CREATE TABLE tombola.tombolas (
+            id TEXT PRIMARY KEY,
+            wallet TEXT NOT NULL,
+            pot_wallet TEXT NOT NULL,
+            pot_percent DOUBLE PRECISION NOT NULL DEFAULT 50,
+            name TEXT NOT NULL,
+            description TEXT,
+            currency TEXT NOT NULL DEFAULT 'sats',
+            ticket_price DOUBLE PRECISION NOT NULL,
+            quantity_mode TEXT NOT NULL DEFAULT 'range',
+            min_tickets INTEGER NOT NULL DEFAULT 1,
+            max_tickets INTEGER NOT NULL DEFAULT 10,
+            quantity_options TEXT,
+            fiat_provider TEXT,
+            stripe_card_payments BOOLEAN NOT NULL DEFAULT FALSE,
+            fiat_wallet_id TEXT,
+            fiat_pot_wallet_id TEXT,
+            status TEXT NOT NULL DEFAULT 'open',
+            winner_ticket_id TEXT,
+            closed_at TIMESTAMP,
+            drawn_at TIMESTAMP,
+            created_at TIMESTAMP DEFAULT {db.timestamp_column_default}
+        );
+    """)
+    await db.execute(f"""
+        CREATE TABLE tombola.sales (
+            id TEXT PRIMARY KEY,
+            tombola_id TEXT NOT NULL,
+            payment_hash TEXT NOT NULL UNIQUE,
+            wallet_id TEXT NOT NULL,
+            method TEXT NOT NULL,
+            fiat_method TEXT,
+            quantity INTEGER NOT NULL,
+            currency TEXT NOT NULL,
+            amount DOUBLE PRECISION NOT NULL,
+            amount_sat {db.big_int} NOT NULL DEFAULT 0,
+            pot_amount DOUBLE PRECISION NOT NULL DEFAULT 0,
+            pot_sat {db.big_int} NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'pending',
+            split_status TEXT NOT NULL DEFAULT 'none',
+            split_error TEXT,
+            created_at TIMESTAMP DEFAULT {db.timestamp_column_default},
+            paid_at TIMESTAMP
+        );
+    """)
+    await db.execute(f"""
+        CREATE TABLE tombola.tickets (
+            id TEXT PRIMARY KEY,
+            tombola_id TEXT NOT NULL,
+            sale_id TEXT NOT NULL,
+            code TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT {db.timestamp_column_default},
+            UNIQUE (tombola_id, code)
+        );
+    """)
