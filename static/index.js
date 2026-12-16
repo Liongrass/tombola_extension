@@ -5,6 +5,7 @@ function emptyTombola() {
   return {
     name: '',
     description: '',
+    print_comment: '',
     wallet: null,
     pot_wallet: null,
     pot_percent: 50,
@@ -252,7 +253,11 @@ window.PageTombola = {
       const d = this.formDialog.data
       const wallet = this.g.user.wallets.find(w => w.id === d.wallet)
       if (!wallet) return
-      const payload = {...d, description: d.description || null}
+      const payload = {
+        ...d,
+        description: d.description || null,
+        print_comment: d.print_comment || null
+      }
       delete payload.id
       payload.quantity_options =
         d.quantity_mode === 'list' ? parseOptions(this.formDialog.optionsText) : []

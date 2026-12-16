@@ -261,11 +261,13 @@
 
     <!-- browser print layout (outside the wrapper) -->
     <div id="tombola-print">
-      <div v-for="(code, index) in tickets.codes" :key="code" class="print-ticket">
-        <div class="print-name" v-text="tombola.name"></div>
-        <div v-text="'Ticket ' + (index + 1) + '/' + tickets.codes.length"></div>
-        <div class="print-code" v-text="code"></div>
-      </div>
+      <div class="print-name" v-text="tombola.name"></div>
+      <div v-for="code in tickets.codes" :key="code" class="print-code" v-text="code"></div>
+      <div
+        v-if="tombola.print_comment"
+        class="print-comment"
+        v-text="tombola.print_comment"
+      ></div>
     </div>
   </q-page>
 </q-page-container>
@@ -298,20 +300,21 @@
       width: 100%;
       color: #000;
       font-family: monospace;
-    }
-    .print-ticket {
       text-align: center;
-      padding: 12px 0;
-      border-bottom: 1px dashed #000;
-      page-break-inside: avoid;
     }
     .print-name {
       font-weight: bold;
+      font-size: 20px;
+      margin-bottom: 12px;
     }
     .print-code {
       font-size: 28px;
       font-weight: bold;
       letter-spacing: 0.12em;
+    }
+    .print-comment {
+      margin-top: 12px;
+      white-space: pre-line;
     }
   }
 </style>

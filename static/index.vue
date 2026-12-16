@@ -143,6 +143,15 @@
             label="Description"
             hint="Shown on the selling screen, e.g. the cause the raffle supports"
           ></q-input>
+          <q-input
+            filled
+            dense
+            autogrow
+            v-model.trim="formDialog.data.print_comment"
+            label="Printout comment"
+            hint="Printed below the ticket codes, e.g. 'Draw at 9pm. Good luck!'"
+            maxlength="500"
+          ></q-input>
           <q-select
             filled
             dense

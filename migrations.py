@@ -59,3 +59,8 @@ async def m001_initial(db: Connection):
             UNIQUE (tombola_id, code)
         );
     """)
+
+
+async def m002_print_comment(db: Connection):
+    """A line the organizer adds under the ticket codes on every printout."""
+    await db.execute("ALTER TABLE tombola.tombolas ADD COLUMN print_comment TEXT;")

@@ -42,6 +42,7 @@ class TombolaSettings(BaseModel):
 
     name: str = Field(min_length=1, max_length=100)
     description: str | None = Field(None, max_length=1000)
+    print_comment: str | None = Field(None, max_length=500)
     wallet: str
     pot_wallet: str
     pot_percent: float = Field(50, ge=0, le=100)
@@ -56,7 +57,7 @@ class TombolaSettings(BaseModel):
     fiat_wallet_id: str | None = None
     fiat_pot_wallet_id: str | None = None
 
-    @field_validator("name", "description")
+    @field_validator("name", "description", "print_comment")
     @classmethod
     def strip_text(cls, value: str | None) -> str | None:
         return value.strip() if isinstance(value, str) else value
@@ -103,6 +104,7 @@ class Tombola(BaseModel):
     pot_percent: float
     name: str
     description: str | None = None
+    print_comment: str | None = None
     currency: str
     ticket_price: float
     quantity_mode: str
@@ -178,6 +180,7 @@ class TombolaPublic(BaseModel):
     id: str
     name: str
     description: str | None = None
+    print_comment: str | None = None
     currency: str
     ticket_price: float
     pot_percent: float

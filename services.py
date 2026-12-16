@@ -174,6 +174,7 @@ async def public_view(tombola: Tombola) -> TombolaPublic:
         id=tombola.id,
         name=tombola.name,
         description=tombola.description,
+        print_comment=tombola.print_comment,
         currency=tombola.currency,
         ticket_price=tombola.ticket_price,
         pot_percent=tombola.pot_percent,
@@ -512,23 +513,16 @@ async def draw_winner(tombola: Tombola) -> Ticket:
 # ----------------------------------------------------------------- printing
 
 
-def format_amount(amount: float, currency: str) -> str:
-    if currency == "sats":
-        return f"{int(amount):,} sats"
-    return f"{amount:,.2f} {currency.upper()}"
+def ticket_print_text(tombola: Tombola, codes: list[str]) -> str:
+    """Receipt text: the title, one ticket code per line, then the comment.
 
-
-def ticket_print_text(tombola: Tombola, sale: Sale, codes: list[str]) -> str:
-    """Receipt text for the wrapper's "order_receipt" layout.
-
-    Blocks are separated by blank lines; the first is centred as a header and
-    everything prints double size, so lines stay within ~16 characters.
+    Written for the wrapper's "order_receipt" layout: blocks are separated by
+    blank lines, the first (the title) is centred as a header, and everything
+    prints double size.
     """
-    total = len(codes)
-    blocks = [tombola.name]
-    for number, code in enumerate(codes, start=1):
-        blocks.append(f"Ticket {number}/{total}\n{code}")
-    blocks.append(f"{format_amount(sale.amount, sale.currency)}\nGood luck!")
+    blocks = [tombola.name, "\n".join(codes)]
+    if tombola.print_comment:
+        blocks.append(tombola.print_comment)
     return "\n\n".join(blocks)
 
 
@@ -539,6 +533,6 @@ async def send_ticket_print(tombola: Tombola, sale: Sale) -> None:
     message = ReceiptPrint(
         tpos_id=tombola.id,
         payment_hash=sale.payment_hash,
-        print_text=ticket_print_text(tombola, sale, codes),
+        print_text=ticket_print_text(tombola, codes),
     )
     await websocket_updater(tombola.id, json.dumps(message.model_dump()))
