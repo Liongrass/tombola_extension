@@ -214,12 +214,17 @@
 
     <!-- tickets -->
     <q-dialog v-model="tickets.show" maximized persistent>
-      <q-card class="column items-center justify-center q-pa-lg">
-        <q-icon name="check_circle" color="positive" size="72px"></q-icon>
-        <div class="text-h5 q-mt-sm" v-text="ticketsHeadline"></div>
+      <q-card class="column no-wrap items-center justify-center q-pa-lg">
+        <q-icon
+          name="check_circle"
+          color="positive"
+          size="72px"
+          class="no-shrink"
+        ></q-icon>
+        <div class="text-h5 q-mt-sm no-shrink" v-text="ticketsHeadline"></div>
         <div
-          class="row q-col-gutter-md justify-center q-mt-lg"
-          style="max-width: 900px; max-height: 60vh; overflow-y: auto"
+          class="row q-col-gutter-md justify-center q-mt-lg q-pb-md"
+          style="max-width: 900px; min-height: 0; flex: 0 1 auto; overflow-y: auto"
         >
           <div
             v-for="(code, index) in tickets.codes"
@@ -238,7 +243,7 @@
             </q-card>
           </div>
         </div>
-        <div class="row q-gutter-md q-mt-xl">
+        <div class="row no-wrap q-gutter-md q-mt-lg no-shrink">
           <q-btn
             outline
             size="lg"
