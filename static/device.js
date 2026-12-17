@@ -215,17 +215,6 @@ window.app = Vue.createApp({
         this.quantity = this.tombola.min_tickets
       }
     },
-    applyStatus(update) {
-      ;[
-        'status',
-        'tickets_sold',
-        'total_amount',
-        'pot_amount',
-        'winner_code'
-      ].forEach(key => {
-        if (update[key] !== undefined) this.tombola[key] = update[key]
-      })
-    },
     async refreshTombola() {
       try {
         const {data} = await LNbits.api.request(
@@ -264,11 +253,9 @@ window.app = Vue.createApp({
           } catch {
             return
           }
-          if (message?.type === 'tombola_status') {
-            // Settings may have changed too; reload the full public view.
-            this.applyStatus(message)
-            this.refreshTombola()
-          }
+          // Anyone can post to this channel, so a status message is only a
+          // cue to reload the public view; its content is never used.
+          if (message?.type === 'tombola_status') this.refreshTombola()
         }
         ws.onclose = () => {
           setTimeout(() => this.connectStatusSocket(), this.statusRetry)

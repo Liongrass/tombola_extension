@@ -31,7 +31,11 @@ def _settings_to_columns(data: CreateTombola) -> dict:
 
 
 async def create_tombola(data: CreateTombola) -> Tombola:
-    tombola = Tombola(id=urlsafe_short_hash()[:22], **_settings_to_columns(data))
+    tombola = Tombola(
+        id=urlsafe_short_hash()[:22],
+        display_id=urlsafe_short_hash()[:22],
+        **_settings_to_columns(data),
+    )
     await db.insert("tombola.tombolas", tombola)
     return tombola
 
@@ -40,6 +44,14 @@ async def get_tombola(tombola_id: str) -> Tombola | None:
     return await db.fetchone(
         "SELECT * FROM tombola.tombolas WHERE id = :id",
         {"id": tombola_id},
+        Tombola,
+    )
+
+
+async def get_tombola_by_display_id(display_id: str) -> Tombola | None:
+    return await db.fetchone(
+        "SELECT * FROM tombola.tombolas WHERE display_id = :display_id",
+        {"display_id": display_id},
         Tombola,
     )
 

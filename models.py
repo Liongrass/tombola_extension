@@ -130,6 +130,8 @@ class Tombola(BaseModel):
     stripe_card_payments: bool = False
     fiat_wallet_id: str | None = None
     fiat_pot_wallet_id: str | None = None
+    # Public ID of the venue display; unrelated to the selling ID.
+    display_id: str | None = None
     status: str = TOMBOLA_OPEN
     winner_ticket_id: str | None = None
     closed_at: datetime | None = None
@@ -212,6 +214,17 @@ class TombolaPublic(BaseModel):
     # The winner's share of total_amount (pot_percent of it).
     pot_amount: float = 0
     winner_code: str | None = None
+
+
+class DisplayView(BaseModel):
+    """All the venue display may see: no selling ID, wallets or tickets."""
+
+    display_id: str
+    name: str
+    currency: str
+    tickets_sold: int = 0
+    # Value of all tickets sold, in the tombola's currency.
+    total_amount: float = 0
 
 
 class Sale(BaseModel):

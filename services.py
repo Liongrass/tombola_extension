@@ -47,6 +47,7 @@ from .models import (
     TOMBOLA_OPEN,
     CreateSale,
     CreateTombola,
+    DisplayView,
     ReceiptPrint,
     Sale,
     SaleResponse,
@@ -200,24 +201,34 @@ async def public_view(tombola: Tombola) -> TombolaPublic:
     )
 
 
+async def display_view(tombola: Tombola) -> DisplayView:
+    stats = await get_tombola_stats(tombola.id)
+    return DisplayView(
+        display_id=tombola.display_id or "",
+        name=tombola.name,
+        currency=tombola.currency,
+        tickets_sold=stats.tickets_sold,
+        total_amount=stats.total_amount,
+    )
+
+
 async def broadcast_status(tombola_id: str) -> None:
-    """Tell devices (and the wrapper, which ignores it) about a state change."""
+    """Tell the selling device and the venue display that something changed.
+
+    LNbits lets anyone post to a websocket channel, so both pages treat this
+    only as a cue to reload from the API, never as data. The display has its own
+    channel so that it never learns the selling ID.
+    """
     tombola = await get_tombola(tombola_id)
     if not tombola:
         return
-    view = await public_view(tombola)
-    payload = {
-        "type": "tombola_status",
-        "status": view.status,
-        "tickets_sold": view.tickets_sold,
-        "total_amount": view.total_amount,
-        "pot_amount": view.pot_amount,
-        "winner_code": view.winner_code,
-    }
-    try:
-        await websocket_updater(tombola.id, json.dumps(payload))
-    except Exception as exc:
-        logger.warning(f"tombola: status broadcast failed: {exc!s}")
+    payload = json.dumps({"type": "tombola_status"})
+    channels = [tombola.id] + ([tombola.display_id] if tombola.display_id else [])
+    for channel in channels:
+        try:
+            await websocket_updater(channel, payload)
+        except Exception as exc:
+            logger.warning(f"tombola: status broadcast failed: {exc!s}")
 
 
 # ------------------------------------------------------------------- sales

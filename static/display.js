@@ -1,5 +1,7 @@
 // Venue display: the current pot and tickets sold, updated live.
-// Read-only; open it full-screen on a TV or monitor at the event.
+// Read-only; open it full-screen on a TV or monitor at the event. It knows only
+// the display ID, never the selling ID, so showing it reveals nothing that
+// could be used to sell, print or listen in on the selling device.
 
 function wsUrl(id) {
   const url = new URL(`/api/v1/ws/${id}`, window.location.origin)
@@ -12,9 +14,10 @@ window.app = Vue.createApp({
   mixins: [window.windowMixin],
   data() {
     return {
-      tombola: TOMBOLA,
+      tombola: DISPLAY,
       socketRetry: 1000,
-      wakeLock: null
+      refreshing: false,
+      refreshAgain: false
     }
   },
   computed: {
@@ -34,36 +37,38 @@ window.app = Vue.createApp({
       )
     },
     async refresh() {
+      // Coalesce bursts of messages into at most one request in flight.
+      if (this.refreshing) {
+        this.refreshAgain = true
+        return
+      }
+      this.refreshing = true
       try {
         const {data} = await LNbits.api.request(
           'GET',
-          `/tombola/api/v1/tombolas/${this.tombola.id}/public`
+          `/tombola/api/v1/display/${this.tombola.display_id}`
         )
         this.tombola = data
       } catch (error) {
         console.warn('tombola display: refresh failed', error)
+      } finally {
+        this.refreshing = false
+        if (this.refreshAgain) {
+          this.refreshAgain = false
+          this.refresh()
+        }
       }
     },
     connect() {
-      // Every paid sale and status change is announced on this channel.
+      // Anyone can post to a websocket channel, so a message is only a cue to
+      // reload the figures from the API; its content is never displayed.
       try {
-        const ws = new WebSocket(wsUrl(this.tombola.id))
+        const ws = new WebSocket(wsUrl(this.tombola.display_id))
         ws.onopen = () => {
           this.socketRetry = 1000
           this.refresh()
         }
-        ws.onmessage = event => {
-          let message
-          try {
-            message = JSON.parse(event.data)
-          } catch {
-            return
-          }
-          if (message?.type !== 'tombola_status') return
-          ;['tickets_sold', 'total_amount'].forEach(key => {
-            if (message[key] !== undefined) this.tombola[key] = message[key]
-          })
-        }
+        ws.onmessage = () => this.refresh()
         ws.onclose = () => {
           setTimeout(() => this.connect(), this.socketRetry)
           this.socketRetry = Math.min(this.socketRetry * 2, 30000)
@@ -78,7 +83,7 @@ window.app = Vue.createApp({
         return
       }
       try {
-        this.wakeLock = await navigator.wakeLock.request('screen')
+        await navigator.wakeLock.request('screen')
       } catch (err) {
         console.warn('tombola display: wake lock refused', err)
       }

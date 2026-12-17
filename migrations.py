@@ -1,4 +1,5 @@
 from lnbits.db import Connection
+from lnbits.helpers import urlsafe_short_hash
 
 
 async def m001_initial(db: Connection):
@@ -69,3 +70,15 @@ async def m002_print_comment(db: Connection):
 async def m003_sale_secret(db: Connection):
     """A per-sale secret, known only to the device that started the sale."""
     await db.execute("ALTER TABLE tombola.sales ADD COLUMN secret TEXT;")
+
+
+async def m004_display_id(db: Connection):
+    """A separate public ID for the venue display, so showing the display never
+    reveals the selling ID (which is also the wrapper's websocket channel)."""
+    await db.execute("ALTER TABLE tombola.tombolas ADD COLUMN display_id TEXT;")
+    rows: list[dict] = await db.fetchall("SELECT id FROM tombola.tombolas")
+    for row in rows:
+        await db.execute(
+            "UPDATE tombola.tombolas SET display_id = :display_id WHERE id = :id",
+            {"display_id": urlsafe_short_hash()[:22], "id": row["id"]},
+        )

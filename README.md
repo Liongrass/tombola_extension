@@ -41,12 +41,20 @@ adds card taps and receipt printing to it.
    characters. Someone who prints a fake ticket from the announced number has a
    1-in-256 chance of guessing them, so check them before paying.
 
-**Venue display:** `/tombola/<id>/display` (the screen icon in the dashboard)
-shows only the current pot (the value of all tickets sold) and the number of
-tickets sold. It uses large type and no LNbits toolbar, for a TV or monitor at
-the event. It updates live as tickets are paid, and refreshes every 30 seconds
-in case a proxy blocks the websocket. Over HTTPS it also stops the screen from
-going to sleep.
+**Venue display:** `/tombola/display/<display-id>` (the screen icon in the
+dashboard) shows only the current pot (the value of all tickets sold) and the
+number of tickets sold. It uses large type and no LNbits toolbar, for a TV or
+monitor at the event. It updates live as tickets are paid, and refreshes every
+30 seconds in case a proxy blocks the websocket. Over HTTPS it also stops the
+screen from going to sleep.
+
+The display has its own ID, so you can show or share its link freely.
+
+**Keep the selling link private.** Anyone with the selling ID (the
+`/tombola/<id>` link or the pairing QR) can start sales on it. They can also
+use LNbits' unauthenticated websocket API on that ID: print text on the
+wrapper's printer, prompt its card reader, and read every ticket printout,
+check characters included.
 
 ### Splitting each sale
 

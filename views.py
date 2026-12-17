@@ -6,8 +6,8 @@ from lnbits.core.views.generic import index
 from lnbits.decorators import check_user_exists
 from lnbits.helpers import template_renderer
 
-from .crud import get_tombola
-from .services import public_view
+from .crud import get_tombola, get_tombola_by_display_id
+from .services import display_view, public_view
 
 tombola_generic_router = APIRouter()
 
@@ -38,17 +38,20 @@ async def tombola_device(request: Request, tombola_id: str):
     return response
 
 
-@tombola_generic_router.get("/{tombola_id}/display", response_class=HTMLResponse)
-async def tombola_display(request: Request, tombola_id: str):
-    """A read-only venue screen: the current pot and tickets sold, kept live."""
-    tombola = await get_tombola(tombola_id)
+@tombola_generic_router.get("/display/{display_id}", response_class=HTMLResponse)
+async def tombola_display(request: Request, display_id: str):
+    """A read-only venue screen: the current pot and tickets sold, kept live.
+
+    Addressed by the display ID, so showing it never reveals the selling ID.
+    """
+    tombola = await get_tombola_by_display_id(display_id)
     if not tombola:
-        raise HTTPException(HTTPStatus.NOT_FOUND, "Tombola does not exist.")
-    view = await public_view(tombola)
+        raise HTTPException(HTTPStatus.NOT_FOUND, "Display does not exist.")
+    view = await display_view(tombola)
     response = tombola_renderer().TemplateResponse(
         request,
         "tombola/display.html",
-        {"tombola": view.model_dump(mode="json"), "tombola_name": tombola.name},
+        {"display": view.model_dump(mode="json"), "tombola_name": tombola.name},
     )
     response.set_cookie("is_lnbits_user_authorized", "false", path=request.url.path)
     return response

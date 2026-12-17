@@ -49,7 +49,8 @@
                     :color="$q.dark.isActive ? 'grey-7' : 'grey-5'"
                     class="q-ml-sm"
                     type="a"
-                    :href="'/tombola/' + props.row.id + '/display'"
+                    v-if="props.row.display_id"
+                    :href="'/tombola/display/' + props.row.display_id"
                     target="_blank"
                   >
                     <q-tooltip>Open the venue display (pot and tickets sold)</q-tooltip>

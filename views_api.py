@@ -27,6 +27,7 @@ from .crud import (
     get_sale_tickets,
     get_sales,
     get_tombola,
+    get_tombola_by_display_id,
     get_tombolas,
     set_tombola_status,
     update_tombola_settings,
@@ -38,6 +39,7 @@ from .models import (
     TOMBOLA_OPEN,
     CreateSale,
     CreateTombola,
+    DisplayView,
     PrintRequest,
     Sale,
     SaleResponse,
@@ -51,6 +53,7 @@ from .models import (
 from .services import (
     broadcast_status,
     check_sale,
+    display_view,
     draw_winner,
     public_view,
     retry_split,
@@ -269,6 +272,15 @@ async def api_create_wrapper_token(
 
 # --------------------------------------------------------------- device API
 # Unauthenticated, like the TPoS terminal: anyone with the link can sell tickets.
+
+
+@tombola_api_router.get("/display/{display_id}")
+async def api_display(display_id: str) -> DisplayView:
+    """The venue display's figures. Needs only the display ID."""
+    tombola = await get_tombola_by_display_id(display_id)
+    if not tombola:
+        raise HTTPException(HTTPStatus.NOT_FOUND, "Display does not exist.")
+    return await display_view(tombola)
 
 
 @tombola_api_router.get("/tombolas/{tombola_id}/public")

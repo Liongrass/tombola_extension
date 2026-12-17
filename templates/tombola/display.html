@@ -13,7 +13,7 @@
 </q-page-container>
 {% endblock %} {% block footer %}{% endblock %} {% block scripts %}
 <script>
-  const TOMBOLA = {{ tombola | tojson }}
+  const DISPLAY = {{ display | tojson }}
 </script>
 <script src="{{ static_url_for('tombola/static', path='display.js') }}"></script>
 <style>
