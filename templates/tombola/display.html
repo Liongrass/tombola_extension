@@ -3,9 +3,17 @@
 <q-page-container>
   <q-page class="tombola-display column no-wrap items-center justify-center text-center">
     <div class="display-name text-weight-bold" v-text="tombola.name"></div>
-    <div class="display-label text-uppercase">Current pot</div>
+    <template v-if="tombola.winner_code">
+      <div class="display-label text-uppercase">Winning ticket</div>
+      <div
+        class="display-winner text-weight-bold text-primary"
+        v-text="tombola.winner_code"
+      ></div>
+    </template>
+    <div class="display-label text-uppercase" v-text="potLabel"></div>
     <div
-      class="display-pot text-weight-bold text-primary"
+      class="display-pot text-weight-bold"
+      :class="tombola.winner_code ? 'display-pot--small' : 'text-primary'"
       v-text="formatAmount(tombola.total_amount)"
     ></div>
     <div class="display-sold" v-text="soldLine"></div>
@@ -43,6 +51,18 @@
     font-size: clamp(3rem, 14vw, 20rem);
     line-height: 1;
     font-variant-numeric: tabular-nums;
+  }
+  /* Once drawn, the winning number is the headline and the pot steps back. */
+  .display-winner {
+    font-size: clamp(3rem, 14vw, 20rem);
+    line-height: 1;
+    font-family: monospace;
+    letter-spacing: 0.12em;
+    /* Balance the spacing after the last character so the number centres. */
+    padding-left: 0.12em;
+  }
+  .display-pot--small {
+    font-size: clamp(2rem, 7vw, 10rem);
   }
   .display-sold {
     font-size: clamp(1.25rem, 4vw, 5rem);

@@ -217,7 +217,7 @@ class TombolaPublic(BaseModel):
 
 
 class DisplayView(BaseModel):
-    """All the venue display may see: no selling ID, wallets or tickets."""
+    """All the venue display may see: no selling ID, wallets or ticket codes."""
 
     display_id: str
     name: str
@@ -225,6 +225,9 @@ class DisplayView(BaseModel):
     tickets_sold: int = 0
     # Value of all tickets sold, in the tombola's currency.
     total_amount: float = 0
+    status: str = TOMBOLA_OPEN
+    # Only the ticket number: the check characters confirm a claim.
+    winner_code: str | None = None
 
 
 class Sale(BaseModel):

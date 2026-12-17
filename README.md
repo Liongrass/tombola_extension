@@ -43,10 +43,12 @@ adds card taps and receipt printing to it.
 
 **Venue display:** `/tombola/display/<display-id>` (the screen icon in the
 dashboard) shows only the current pot (the value of all tickets sold) and the
-number of tickets sold. It uses large type and no LNbits toolbar, for a TV or
-monitor at the event. It updates live as tickets are paid, and refreshes every
-30 seconds in case a proxy blocks the websocket. Over HTTPS it also stops the
-screen from going to sleep.
+number of tickets sold. Once the winner is drawn it also shows the winning
+ticket number: the first six characters only, never the check characters. It
+uses large type and no LNbits toolbar, for a TV or monitor at the event. It
+updates live as tickets are paid and when sales close or the winner is drawn,
+and refreshes every 30 seconds in case a proxy blocks the websocket. Over HTTPS
+it also stops the screen from going to sleep.
 
 The display has its own ID, so you can show or share its link freely.
 

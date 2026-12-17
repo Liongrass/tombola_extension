@@ -1,4 +1,5 @@
-// Venue display: the current pot and tickets sold, updated live.
+// Venue display: the current pot and tickets sold, updated live, and after the
+// draw the winning ticket number (never its check characters).
 // Read-only; open it full-screen on a TV or monitor at the event. It knows only
 // the display ID, never the selling ID, so showing it reveals nothing that
 // could be used to sell, print or listen in on the selling device.
@@ -21,9 +22,13 @@ window.app = Vue.createApp({
     }
   },
   computed: {
+    potLabel() {
+      return this.tombola.status === 'open' ? 'Current pot' : 'Total pot'
+    },
     soldLine() {
       const n = this.tombola.tickets_sold
-      return `${n} ${n === 1 ? 'ticket' : 'tickets'} sold`
+      const sold = `${n} ${n === 1 ? 'ticket' : 'tickets'} sold`
+      return this.tombola.status === 'closed' ? `${sold} · Sales closed` : sold
     }
   },
   methods: {

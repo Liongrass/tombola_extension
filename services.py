@@ -203,12 +203,15 @@ async def public_view(tombola: Tombola) -> TombolaPublic:
 
 async def display_view(tombola: Tombola) -> DisplayView:
     stats = await get_tombola_stats(tombola.id)
+    winner = await get_winner(tombola)
     return DisplayView(
         display_id=tombola.display_id or "",
         name=tombola.name,
         currency=tombola.currency,
         tickets_sold=stats.tickets_sold,
         total_amount=stats.total_amount,
+        status=tombola.status,
+        winner_code=ticket_number(winner.code) if winner else None,
     )
 
 
