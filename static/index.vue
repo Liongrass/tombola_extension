@@ -487,9 +487,17 @@
             <div class="text-caption">Winning ticket</div>
             <div
               class="text-h3 text-weight-bold text-primary"
-              style="font-family: monospace; letter-spacing: 0.1em"
-              v-text="details.tombola.winner.code"
+              style="font-family: monospace; letter-spacing: 0.1em; white-space: pre"
+              v-text="formatCode(details.tombola.winner.code)"
             ></div>
+            <div class="text-caption q-mt-xs">
+              Only the first six characters are announced. Before paying out,
+              check that the claimed ticket also shows the last two:
+              <b
+                style="font-family: monospace"
+                v-text="details.tombola.winner.code.slice(6)"
+              ></b>
+            </div>
             <div class="text-body1 q-mt-sm">
               Wins
               <b
@@ -563,8 +571,8 @@
                   square
                   :color="isWinner(code) ? 'primary' : undefined"
                   :text-color="isWinner(code) ? 'white' : undefined"
-                  style="font-family: monospace"
-                  v-text="code"
+                  style="font-family: monospace; white-space: pre"
+                  v-text="formatCode(code)"
                 ></q-chip>
                 <q-badge
                   v-if="props.row.status === 'late'"

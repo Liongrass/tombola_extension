@@ -8,6 +8,7 @@ from .models import (
     SALE_PAID,
     SALE_PENDING,
     SPLIT_FAILED,
+    TICKET_NUMBER_LENGTH,
     TOMBOLA_CLOSED,
     TOMBOLA_DRAWN,
     CreateTombola,
@@ -223,9 +224,13 @@ async def get_ticket(ticket_id: str) -> Ticket | None:
     )
 
 
-async def ticket_code_exists(tombola_id: str, code: str) -> bool:
+async def ticket_number_exists(tombola_id: str, number: str) -> bool:
+    """Whether a ticket of this tombola already starts with this ticket number."""
     row: dict | None = await db.fetchone(
-        "SELECT id FROM tombola.tickets WHERE tombola_id = :tid AND code = :code",
-        {"tid": tombola_id, "code": code},
+        f"""
+        SELECT id FROM tombola.tickets
+        WHERE tombola_id = :tid AND SUBSTR(code, 1, {TICKET_NUMBER_LENGTH}) = :number
+        """,  # only a module constant is interpolated
+        {"tid": tombola_id, "number": number},
     )
     return row is not None

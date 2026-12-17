@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timezone
 from http import HTTPStatus
 from time import time
@@ -37,6 +38,7 @@ from .models import (
     TOMBOLA_OPEN,
     CreateSale,
     CreateTombola,
+    PrintRequest,
     Sale,
     SaleResponse,
     SaleStatus,
@@ -44,6 +46,7 @@ from .models import (
     Tombola,
     TombolaPublic,
     TombolaWithStats,
+    ticket_number,
 )
 from .services import (
     broadcast_status,
@@ -81,6 +84,10 @@ async def _sale_for_tombola(tombola: Tombola, payment_hash: str) -> Sale:
     if not sale or sale.tombola_id != tombola.id:
         raise HTTPException(HTTPStatus.NOT_FOUND, "Sale does not exist.")
     return sale
+
+
+def _has_sale_secret(sale: Sale, secret: str | None) -> bool:
+    return bool(sale.secret and secret and secrets.compare_digest(sale.secret, secret))
 
 
 # ------------------------------------------------------------ organizer API
@@ -275,25 +282,37 @@ async def api_create_sale(tombola_id: str, data: CreateSale) -> SaleResponse:
 
 
 @tombola_api_router.get("/tombolas/{tombola_id}/sales/{payment_hash}")
-async def api_sale_status(tombola_id: str, payment_hash: str) -> SaleStatus:
+async def api_sale_status(
+    tombola_id: str,
+    payment_hash: str,
+    secret: str | None = Query(None, max_length=100),
+) -> SaleStatus:
+    """Anyone with the payment hash sees ticket numbers; the full codes need the
+    sale's secret, which only the device that started the sale has."""
     tombola = await _public_tombola(tombola_id)
     sale = await check_sale(await _sale_for_tombola(tombola, payment_hash))
-    tickets = []
+    codes = []
     if sale.status == SALE_PAID:
-        tickets = [t.code for t in await get_sale_tickets(sale.id)]
+        codes = [t.code for t in await get_sale_tickets(sale.id)]
     return SaleStatus(
         payment_hash=sale.payment_hash,
         status=sale.status,
         quantity=sale.quantity,
         currency=sale.currency,
         amount=sale.amount,
-        tickets=tickets,
+        tickets=[ticket_number(code) for code in codes],
+        codes=codes if _has_sale_secret(sale, secret) else [],
     )
 
 
 @tombola_api_router.post("/tombolas/{tombola_id}/sales/{payment_hash}/print")
-async def api_print_sale(tombola_id: str, payment_hash: str) -> SimpleStatus:
+async def api_print_sale(
+    tombola_id: str, payment_hash: str, data: PrintRequest
+) -> SimpleStatus:
     tombola = await _public_tombola(tombola_id)
-    sale = await check_sale(await _sale_for_tombola(tombola, payment_hash))
+    sale = await _sale_for_tombola(tombola, payment_hash)
+    if not _has_sale_secret(sale, data.secret):
+        raise HTTPException(HTTPStatus.FORBIDDEN, "Only the selling device can print.")
+    sale = await check_sale(sale)
     await send_ticket_print(tombola, sale)
     return SimpleStatus(success=True, message="Print request sent.")

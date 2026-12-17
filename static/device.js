@@ -23,7 +23,16 @@ window.app = Vue.createApp({
       creating: false,
       methodDialog: false,
       payment: {show: false, data: null, poller: null, socket: null},
-      tickets: {show: false, codes: [], paymentHash: null, printing: false},
+      // codes: ticket numbers shown on screen. printCodes: full codes with the
+      // check characters, which only the printout carries.
+      tickets: {
+        show: false,
+        codes: [],
+        printCodes: [],
+        paymentHash: null,
+        secret: null,
+        printing: false
+      },
       statusSocket: null,
       statusRetry: 1000
     }
@@ -142,14 +151,16 @@ window.app = Vue.createApp({
     async checkSale(hash) {
       if (this.payment.data?.payment_hash !== hash) return
       try {
+        const secret = this.payment.data.secret
         const {data} = await LNbits.api.request(
           'GET',
-          `/tombola/api/v1/tombolas/${this.tombola.id}/sales/${hash}`
+          `/tombola/api/v1/tombolas/${this.tombola.id}/sales/${hash}` +
+            `?secret=${encodeURIComponent(secret)}`
         )
         if (this.payment.data?.payment_hash !== hash) return
         if (data.status === 'paid' && data.tickets.length === data.quantity) {
           this.cancelPayment()
-          this.showTickets(hash, data.tickets)
+          this.showTickets(hash, secret, data)
         } else if (data.status === 'late') {
           this.cancelPayment()
           this.$q.dialog({
@@ -162,8 +173,19 @@ window.app = Vue.createApp({
         console.warn('tombola: status check failed', error)
       }
     },
-    showTickets(hash, codes) {
-      this.tickets = {show: true, codes, paymentHash: hash, printing: false}
+    formatCode(code) {
+      // As printed: the ticket number, a space, the two check characters.
+      return `${code.slice(0, 6)} ${code.slice(6)}`.trim()
+    },
+    showTickets(hash, secret, status) {
+      this.tickets = {
+        show: true,
+        codes: status.tickets,
+        printCodes: status.codes.map(code => this.formatCode(code)),
+        paymentHash: hash,
+        secret,
+        printing: false
+      }
       this.refreshTombola()
       if (this.wrapperMode) this.printTickets()
     },
@@ -177,7 +199,9 @@ window.app = Vue.createApp({
       try {
         await LNbits.api.request(
           'POST',
-          `/tombola/api/v1/tombolas/${this.tombola.id}/sales/${this.tickets.paymentHash}/print`
+          `/tombola/api/v1/tombolas/${this.tombola.id}/sales/${this.tickets.paymentHash}/print`,
+          null,
+          {secret: this.tickets.secret}
         )
       } catch (error) {
         LNbits.utils.notifyApiError(error)

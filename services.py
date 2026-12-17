@@ -33,7 +33,7 @@ from .crud import (
     get_tombola,
     get_tombola_stats,
     set_tombola_winner,
-    ticket_code_exists,
+    ticket_number_exists,
     update_sale,
 )
 from .models import (
@@ -57,12 +57,15 @@ from .models import (
     TombolaStats,
     TombolaWithStats,
     Winner,
+    format_code,
+    ticket_number,
 )
 
 # Unpaid Lightning invoices and fiat checkouts expire after this long.
 SALE_EXPIRY_SECONDS = 15 * 60
-# 8 hex characters: short enough to read out loud, ~4 billion possibilities.
+# 8 hex characters: a 6-character ticket number plus 2 check characters.
 TICKET_CODE_BYTES = 4
+SALE_SECRET_BYTES = 16
 
 # One lock for all fulfilment: the invoice listener and a device polling the same
 # sale must not both issue tickets or both move the pot share.
@@ -192,7 +195,8 @@ async def public_view(tombola: Tombola) -> TombolaPublic:
         tickets_sold=stats.tickets_sold,
         total_amount=stats.total_amount,
         pot_amount=stats.pot_amount,
-        winner_code=winner.code if winner else None,
+        # Only the ticket number: the check characters confirm a claim.
+        winner_code=ticket_number(winner.code) if winner else None,
     )
 
 
@@ -290,6 +294,7 @@ async def start_sale(tombola: Tombola, data: CreateSale) -> SaleResponse:
             currency=tombola.currency,
             amount=amount,
             amount_sat=payment.amount // 1000,
+            secret=secrets.token_urlsafe(SALE_SECRET_BYTES),
         )
     )
 
@@ -314,6 +319,7 @@ async def start_sale(tombola: Tombola, data: CreateSale) -> SaleResponse:
         amount=sale.amount,
         amount_sat=sale.amount_sat,
         payment_request=payment_request,
+        secret=sale.secret or "",
     )
 
 
@@ -384,7 +390,8 @@ async def issue_tickets(tombola: Tombola, sale: Sale) -> list[str]:
     codes = [t.code for t in await get_sale_tickets(sale.id)]
     while len(codes) < sale.quantity:
         code = secrets.token_hex(TICKET_CODE_BYTES).upper()
-        if await ticket_code_exists(tombola.id, code):
+        # The ticket number alone is announced, so it must be unique.
+        if await ticket_number_exists(tombola.id, ticket_number(code)):
             continue
         await create_ticket(
             Ticket(id=uuid4().hex, tombola_id=tombola.id, sale_id=sale.id, code=code)
@@ -518,11 +525,13 @@ async def draw_winner(tombola: Tombola) -> Ticket:
 def ticket_print_text(tombola: Tombola, codes: list[str]) -> str:
     """Receipt text: the title, one ticket code per line, then the comment.
 
+    Each code prints as "AB12CD 34": the ticket number, then the check characters.
+
     Written for the wrapper's "order_receipt" layout: blocks are separated by
     blank lines, the first (the title) is centred as a header, and everything
     prints double size.
     """
-    blocks = [tombola.name, "\n".join(codes)]
+    blocks = [tombola.name, "\n".join(format_code(code) for code in codes)]
     if tombola.print_comment:
         blocks.append(tombola.print_comment)
     return "\n\n".join(blocks)

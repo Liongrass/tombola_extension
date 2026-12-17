@@ -6,6 +6,21 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 # Models read back from the DB keep plain `str` instead of Literal: lnbits.db's
 # dict_to_model() calls issubclass() on every annotation, which Literal breaks.
 
+# A ticket code is 8 hex characters. The first 6 are the ticket number, which is
+# announced and shown publicly; the last 2 are a check that only the printed
+# ticket and the organizer dashboard show, to confirm a prize claim.
+TICKET_NUMBER_LENGTH = 6
+
+
+def ticket_number(code: str) -> str:
+    return code[:TICKET_NUMBER_LENGTH]
+
+
+def format_code(code: str) -> str:
+    """The code as printed: the ticket number, a space, the check characters."""
+    return f"{code[:TICKET_NUMBER_LENGTH]} {code[TICKET_NUMBER_LENGTH:]}".strip()
+
+
 TOMBOLA_OPEN = "open"
 TOMBOLA_CLOSED = "closed"
 TOMBOLA_DRAWN = "drawn"
@@ -215,6 +230,9 @@ class Sale(BaseModel):
     status: str = SALE_PENDING
     split_status: str = SPLIT_NONE
     split_error: str | None = None
+    # Handed only to the device that started the sale; needed to see the full
+    # ticket codes (with check characters) and to print them.
+    secret: str | None = None
     created_at: datetime = Field(default_factory=_now)
     paid_at: datetime | None = None
 
@@ -240,6 +258,8 @@ class SaleResponse(BaseModel):
     amount_sat: int
     # bolt11 for Lightning, a checkout URL for fiat QR, empty for tap-to-pay.
     payment_request: str
+    # Keep this on the device: it unlocks the full ticket codes and printing.
+    secret: str
 
 
 class SaleStatus(BaseModel):
@@ -248,7 +268,14 @@ class SaleStatus(BaseModel):
     quantity: int
     currency: str
     amount: float
+    # Ticket numbers (first 6 characters), safe to show on screen.
     tickets: list[str] = []
+    # Full 8-character codes, only when the sale's secret was given.
+    codes: list[str] = []
+
+
+class PrintRequest(BaseModel):
+    secret: str = Field(max_length=100)
 
 
 class TapToPay(BaseModel):

@@ -267,7 +267,12 @@
     <!-- browser print layout (outside the wrapper) -->
     <div id="tombola-print">
       <div class="print-name" v-text="tombola.name"></div>
-      <div v-for="code in tickets.codes" :key="code" class="print-code" v-text="code"></div>
+      <div
+        v-for="code in tickets.printCodes"
+        :key="code"
+        class="print-code"
+        v-text="code"
+      ></div>
       <div
         v-if="tombola.print_comment"
         class="print-comment"
@@ -316,6 +321,7 @@
       font-size: 28px;
       font-weight: bold;
       letter-spacing: 0.12em;
+      white-space: pre;
     }
     .print-comment {
       margin-top: 12px;

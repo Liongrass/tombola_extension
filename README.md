@@ -25,15 +25,21 @@ adds card taps and receipt printing to it.
 3. **Sell**: choose how many tickets, then the payment method. Lightning shows
    an invoice QR. A card sale asks for a tap on the wrapper device, or shows a
    card checkout QR.
-4. Once the payment settles, each ticket gets a short random **hex code**
-   (8 characters, e.g. `D0C6102C`). The codes appear on screen, and in the
-   wrapper they print on the receipt printer.
+4. Once the payment settles, each ticket gets a random 8-character **hex
+   code**, printed as `D0C610 2C`. The first six characters are the **ticket
+   number**, unique within the tombola. The last two are **check characters**.
+   The selling screen shows only the ticket numbers; the printed ticket carries
+   the full code (receipt printer in the wrapper, or the browser's print dialog).
 5. **Conclude** the tombola in the dashboard when sales end. The selling
    screen stops selling right away. Until a winner is drawn, you can reopen
    sales.
 6. **Draw** the winner. The draw picks uniformly from all tickets with a
    cryptographically secure RNG. The dashboard and the selling screen then
-   show the winning code and the pot.
+   show the winning ticket number and the pot.
+7. **Pay out** only against the full code. Public pages and the public API show
+   only the winning ticket number. The dashboard also shows its two check
+   characters. Someone who prints a fake ticket from the announced number has a
+   1-in-256 chance of guessing them, so check them before paying.
 
 **Venue display:** `/tombola/<id>/display` (the screen icon in the dashboard)
 shows only the current pot (the value of all tickets sold) and the number of
@@ -116,5 +122,9 @@ Selling-screen endpoints are public, like the TPoS terminal:
 | --- | --- | --- |
 | GET | `/tombola/api/v1/tombolas/{id}/public` | name, price, bundles, status, pot |
 | POST | `/tombola/api/v1/tombolas/{id}/sales` | `{quantity, method: lightning \| fiat \| fiat_tap}` |
-| GET | `/tombola/api/v1/tombolas/{id}/sales/{payment_hash}` | status and ticket codes |
-| POST | `/tombola/api/v1/tombolas/{id}/sales/{payment_hash}/print` | send the tickets to the wrapper's printer |
+| GET | `/tombola/api/v1/tombolas/{id}/sales/{payment_hash}` | status and ticket numbers; full codes with `?secret=` |
+| POST | `/tombola/api/v1/tombolas/{id}/sales/{payment_hash}/print` | send the tickets to the wrapper's printer; body `{"secret": …}` |
+
+Starting a sale returns a `secret`. Only the device that started the sale gets
+it, and it's needed to see the full codes or print them. A payment hash, which
+anyone can read from a Lightning QR, reveals only the ticket numbers.

@@ -64,3 +64,8 @@ async def m001_initial(db: Connection):
 async def m002_print_comment(db: Connection):
     """A line the organizer adds under the ticket codes on every printout."""
     await db.execute("ALTER TABLE tombola.tombolas ADD COLUMN print_comment TEXT;")
+
+
+async def m003_sale_secret(db: Connection):
+    """A per-sale secret, known only to the device that started the sale."""
+    await db.execute("ALTER TABLE tombola.sales ADD COLUMN secret TEXT;")

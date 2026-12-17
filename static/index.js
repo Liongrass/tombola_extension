@@ -161,7 +161,7 @@ window.PageTombola = {
       return url.toString()
     },
     filteredSales() {
-      const q = (this.details.filter || '').trim().toUpperCase()
+      const q = (this.details.filter || '').replace(/\s+/g, '').toUpperCase()
       if (!q) return this.details.sales
       return this.details.sales.filter(s => s.tickets.some(c => c.includes(q)))
     }
@@ -435,6 +435,10 @@ window.PageTombola = {
       } catch (error) {
         LNbits.utils.notifyApiError(error)
       }
+    },
+    formatCode(code) {
+      // As printed: the ticket number, a space, the two check characters.
+      return `${code.slice(0, 6)} ${code.slice(6)}`.trim()
     },
     isWinner(code) {
       return this.details.tombola?.winner?.code === code
