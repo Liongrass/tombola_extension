@@ -1,0 +1,51 @@
+{% extends "public.html" %} {% block title %}{{ tombola_name }}{% endblock %}
+{% block page_container %}
+<q-page-container>
+  <q-page class="tombola-display column no-wrap items-center justify-center text-center">
+    <div class="display-name text-weight-bold" v-text="tombola.name"></div>
+    <div class="display-label text-uppercase">Current pot</div>
+    <div
+      class="display-pot text-weight-bold text-primary"
+      v-text="formatAmount(tombola.total_amount)"
+    ></div>
+    <div class="display-sold" v-text="soldLine"></div>
+  </q-page>
+</q-page-container>
+{% endblock %} {% block footer %}{% endblock %} {% block scripts %}
+<script>
+  const TOMBOLA = {{ tombola | tojson }}
+</script>
+<script src="{{ static_url_for('tombola/static', path='display.js') }}"></script>
+<style>
+  /* A screen for the venue: no LNbits toolbar, sizes follow the screen. */
+  .q-header {
+    display: none;
+  }
+  .q-page-container {
+    padding-top: 0 !important;
+  }
+  .tombola-display {
+    min-height: 100vh;
+    padding: 4vh 4vw;
+    gap: 2vh;
+  }
+  .display-name {
+    font-size: clamp(1.5rem, 5vw, 6rem);
+    line-height: 1.1;
+  }
+  .display-label {
+    font-size: clamp(1rem, 2.5vw, 3rem);
+    letter-spacing: 0.2em;
+    opacity: 0.7;
+    margin-top: 4vh;
+  }
+  .display-pot {
+    font-size: clamp(3rem, 14vw, 20rem);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .display-sold {
+    font-size: clamp(1.25rem, 4vw, 5rem);
+  }
+</style>
+{% endblock %}

@@ -36,3 +36,19 @@ async def tombola_device(request: Request, tombola_id: str):
     # Hides the account UI on the public page; not a security measure.
     response.set_cookie("is_lnbits_user_authorized", "false", path=request.url.path)
     return response
+
+
+@tombola_generic_router.get("/{tombola_id}/display", response_class=HTMLResponse)
+async def tombola_display(request: Request, tombola_id: str):
+    """A read-only venue screen: the current pot and tickets sold, kept live."""
+    tombola = await get_tombola(tombola_id)
+    if not tombola:
+        raise HTTPException(HTTPStatus.NOT_FOUND, "Tombola does not exist.")
+    view = await public_view(tombola)
+    response = tombola_renderer().TemplateResponse(
+        request,
+        "tombola/display.html",
+        {"tombola": view.model_dump(mode="json"), "tombola_name": tombola.name},
+    )
+    response.set_cookie("is_lnbits_user_authorized", "false", path=request.url.path)
+    return response

@@ -45,6 +45,18 @@
                   <q-btn
                     dense
                     size="xs"
+                    icon="tv"
+                    :color="$q.dark.isActive ? 'grey-7' : 'grey-5'"
+                    class="q-ml-sm"
+                    type="a"
+                    :href="'/tombola/' + props.row.id + '/display'"
+                    target="_blank"
+                  >
+                    <q-tooltip>Open the venue display (pot and tickets sold)</q-tooltip>
+                  </q-btn>
+                  <q-btn
+                    dense
+                    size="xs"
                     icon="casino"
                     :color="$q.dark.isActive ? 'grey-7' : 'grey-5'"
                     class="q-ml-sm"

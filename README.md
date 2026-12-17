@@ -35,6 +35,13 @@ adds card taps and receipt printing to it.
    cryptographically secure RNG. The dashboard and the selling screen then
    show the winning code and the pot.
 
+**Venue display:** `/tombola/<id>/display` (the screen icon in the dashboard)
+shows only the current pot (the value of all tickets sold) and the number of
+tickets sold. It uses large type and no LNbits toolbar, for a TV or monitor at
+the event. It updates live as tickets are paid, and refreshes every 30 seconds
+in case a proxy blocks the websocket. Over HTTPS it also stops the screen from
+going to sleep.
+
 ### Splitting each sale
 
 - **Lightning sales** are paid into the organizer wallet. The pot share then
