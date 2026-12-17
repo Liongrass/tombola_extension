@@ -53,7 +53,7 @@ window.app = Vue.createApp({
     },
     soldLine() {
       const n = this.tombola.tickets_sold
-      return `${n} ${n === 1 ? 'ticket' : 'tickets'} sold · winner takes ${this.tombola.pot_percent}% of sales`
+      return `${n} ${n === 1 ? 'ticket' : 'tickets'} sold. Winner takes ${this.tombola.pot_percent}%`
     },
     paymentTitle() {
       const n = this.payment.data?.quantity || 0
@@ -192,7 +192,13 @@ window.app = Vue.createApp({
       }
     },
     applyStatus(update) {
-      ;['status', 'tickets_sold', 'pot_amount', 'winner_code'].forEach(key => {
+      ;[
+        'status',
+        'tickets_sold',
+        'total_amount',
+        'pot_amount',
+        'winner_code'
+      ].forEach(key => {
         if (update[key] !== undefined) this.tombola[key] = update[key]
       })
     },

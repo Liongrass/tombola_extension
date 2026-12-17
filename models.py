@@ -192,6 +192,9 @@ class TombolaPublic(BaseModel):
     stripe_card_payments: bool
     status: str
     tickets_sold: int = 0
+    # Value of all tickets sold, Lightning and card alike, in the tombola's currency.
+    total_amount: float = 0
+    # The winner's share of total_amount (pot_percent of it).
     pot_amount: float = 0
     winner_code: str | None = None
 

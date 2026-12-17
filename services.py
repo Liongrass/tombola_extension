@@ -190,6 +190,7 @@ async def public_view(tombola: Tombola) -> TombolaPublic:
         ),
         status=tombola.status,
         tickets_sold=stats.tickets_sold,
+        total_amount=stats.total_amount,
         pot_amount=stats.pot_amount,
         winner_code=winner.code if winner else None,
     )
@@ -205,6 +206,7 @@ async def broadcast_status(tombola_id: str) -> None:
         "type": "tombola_status",
         "status": view.status,
         "tickets_sold": view.tickets_sold,
+        "total_amount": view.total_amount,
         "pot_amount": view.pot_amount,
         "winner_code": view.winner_code,
     }
